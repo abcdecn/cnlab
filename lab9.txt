@@ -1,0 +1,119 @@
+
+#include <iostream>
+#include <cstdlib>
+#include <ctime>
+using namespace std;
+
+double calculateDropProbability(int currentQueueLength, int queueSize,
+                                double maxProbability, double minProbability,
+                                int threshold) {
+    if (currentQueueLength < threshold)
+        return 0.0;
+
+    double slope = (maxProbability - minProbability) /
+                   (queueSize - threshold);
+
+    double probability = minProbability +
+                         slope * (currentQueueLength - threshold);
+
+    if (probability > maxProbability)
+        probability = maxProbability;
+
+    return probability;
+}
+
+void simulateCongestion(int maxPackets, int queueSize,
+                        double maxProbability, double minProbability,
+                        int threshold) {
+    int queueLength = 0;
+
+    for (int i = 0; i < maxPackets; i++) {
+        if (queueLength >= queueSize) {
+            cout << "Packet dropped (QUEUE FULL)" << endl;
+            continue;
+        }
+
+        double dropProbability = calculateDropProbability(
+            queueLength, queueSize, maxProbability,
+            minProbability, threshold);
+
+        if (queueLength >= threshold &&
+            ((double)rand() / RAND_MAX) < dropProbability) {
+            cout << "Packet dropped (CONGESTION AVOIDANCE)" << endl;
+        } else {
+            cout << "Packet accepted " << (i + 1) << endl;
+            queueLength++;
+        }
+    }
+}
+
+int main() {
+    int maxPackets, queueSize, threshold;
+    double maxProbability, minProbability;
+
+    srand(time(0));
+
+    cout << "Enter the maximum number of packets:" << endl;
+    cin >> maxPackets;
+
+    cout << "Enter the queue size:" << endl;
+    cin >> queueSize;
+
+    cout << "Enter the maximum probability:" << endl;
+    cin >> maxProbability;
+
+    cout << "Enter the minimum probability:" << endl;
+    cin >> minProbability;
+
+    cout << "Enter the threshold value:" << endl;
+    cin >> threshold;
+
+    if (queueSize <= threshold || threshold < 0 ||
+        minProbability < 0 || maxProbability > 1 ||
+        minProbability > maxProbability ||
+        maxPackets < 0) {
+        cout << "Invalid input" << endl;
+        return 1;
+    }
+
+    simulateCongestion(maxPackets, queueSize, maxProbability,
+                       minProbability, threshold);
+
+    return 0;
+}
+/*
+g++ red.cpp -o red
+./red
+
+input:
+10
+10
+0.8
+0.2
+3
+
+output:
+
+Enter the maximum number of packets:
+10
+Enter the queue size:
+10
+Enter the maximum probability:
+0.8
+Enter the minimum probability:
+0.2
+Enter the threshold value:
+3
+Packet accepted 1
+Packet accepted 2
+Packet accepted 3
+Packet accepted 4
+Packet accepted 5
+Packet dropped (CONGESTION AVOIDANCE)
+Packet accepted 7
+Packet accepted 8
+Packet dropped (CONGESTION AVOIDANCE)
+Packet accepted 10
+
+
+*/

@@ -1,0 +1,152 @@
+// Client Program
+
+#include <iostream>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#include <cstring>
+
+using namespace std;
+
+int main()
+{
+    // Create UDP socket
+    int client = socket(AF_INET, SOCK_DGRAM, 0);
+
+    if (client < 0)
+    {
+        perror("Socket creation failed");
+        return 1;
+    }
+
+    // Server address
+    sockaddr_in saddr{};
+    saddr.sin_family = AF_INET;
+    saddr.sin_port = htons(8080);
+    saddr.sin_addr.s_addr = inet_addr("127.0.0.1");
+
+    // Send message to server
+    sendto(client, "HI", 2, 0,
+           (sockaddr*)&saddr, sizeof(saddr));
+
+    cout << "Waiting for server messages..." << endl;
+
+    char buf[1024];
+
+    // Receive messages
+    while (true)
+    {
+        int bytes = recvfrom(client, buf, sizeof(buf) - 1,
+                             0, NULL, NULL);
+
+        if (bytes < 0)
+        {
+            perror("Receive failed");
+            break;
+        }
+
+        buf[bytes] = '\0';
+
+        cout << "Server says: " << buf << endl;
+
+        if (strcmp(buf, "exit") == 0)
+            break;
+    }
+
+    close(client);
+
+    return 0;
+}
+
+
+
+
+// Server Program
+
+#include <iostream>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <unistd.h>
+#include <string>
+
+using namespace std;
+
+int main()
+{
+    // Create UDP socket
+    int server = socket(AF_INET, SOCK_DGRAM, 0);
+
+    if (server < 0)
+    {
+        perror("Socket creation failed");
+        return 1;
+    }
+
+    // Server address
+    sockaddr_in saddr{};
+    saddr.sin_family = AF_INET;
+    saddr.sin_port = htons(8080);
+    saddr.sin_addr.s_addr = INADDR_ANY;
+
+    // Bind socket
+    if (bind(server, (sockaddr*)&saddr, sizeof(saddr)) < 0)
+    {
+        perror("Bind failed");
+        close(server);
+        return 1;
+    }
+
+    cout << "Waiting for client..." << endl;
+
+    // Receive client address
+    sockaddr_in caddr{};
+    socklen_t len = sizeof(caddr);
+
+    char buf[1024];
+
+    int n = recvfrom(server, buf, sizeof(buf), 0,
+                     (sockaddr*)&caddr, &len);
+
+    if (n < 0)
+    {
+        perror("Receive failed");
+        close(server);
+        return 1;
+    }
+
+    cout << "Client connected! Type messages below:" << endl;
+
+    // Send messages to client
+    while (true)
+    {
+        string msg;
+
+        getline(cin, msg);
+
+        int sent = sendto(server, msg.c_str(), msg.length(), 0,
+                          (sockaddr*)&caddr, len);
+
+        if (sent < 0)
+        {
+            perror("Send failed");
+            break;
+        }
+
+        if (msg == "exit")
+            break;
+    }
+
+    close(server);
+
+    return 0;
+}
+
+
+/*output
+1. files Open gedit and create    server.cpp and client.cpp.
+2.Compile Run g++ server.cpp -o server and g++ client.cpp -o client.
+3.Start server Run ./server in Terminal 1
+4.Start client Run ./client in Terminal 2.
+5.Chat Client sends "HI", server types messages displayed on client until "exit".
+*/

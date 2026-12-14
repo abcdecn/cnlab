@@ -1,0 +1,103 @@
+
+
+#include <iostream>
+#include <string>
+using namespace std;
+
+// CRC-CCITT 16-bit division
+string divide(string dividend, string divisor) {
+    int n = dividend.length();
+    int m = divisor.length();
+
+    for (int i = 0; i <= n - m; i++) {
+        if (dividend[i] == '1') {
+            for (int j = 0; j < m; j++) {
+                dividend[i + j] =
+                    (dividend[i + j] == divisor[j]) ? '0' : '1';
+            }
+        }
+    }
+
+    return dividend.substr(n - 16);
+}
+
+int main() {
+    string key = "10001000000100001";
+    string data, encoded, received;
+
+    cout << "Enter binary data: ";
+    cin >> data;
+
+    // Encoding
+    string temp = data + string(16, '0');
+    string remainder = divide(temp, key);
+
+    encoded = data + remainder;
+
+    cout << "CRC Remainder: " << remainder << endl;
+    cout << "Encoded Data: " << encoded << endl;
+
+    // Error checking
+    cout << "\nEnter received encoded data: ";
+    cin >> received;
+
+    if (received.length() != encoded.length()) {
+        cout << "Invalid received data length" << endl;
+        return 0;
+    }
+
+    remainder = divide(received, key);
+
+    cout << "Received Remainder: " << remainder << endl;
+
+    if (remainder.find('1') != string::npos) {
+        cout << "Error in the data" << endl;
+
+        cout << "Error position(s): ";
+
+        bool found = false;
+
+        for (int i = 0; i < received.length(); i++) {
+            if (received[i] != encoded[i]) {
+                cout << i + 1 << " ";
+                found = true;
+            }
+        }
+
+        if (!found)
+            cout << "Cannot identify exact error position using CRC";
+
+        cout << endl;
+    }
+    else {
+        cout << "Data is error free" << endl;
+    }
+
+    return 0;
+}
+
+/*Output:g++ crc.cpp && ./a.out 
+without error
+Enter binary data: 101100
+
+CRC Remainder: 1100101010101010
+Encoded Data: 1011001100101010101010
+
+Enter received encoded data:
+1011001100101010101010
+
+Received Remainder: 0000000000000000
+Data is error free
+
+Enter binary data: 101100
+
+CRC Remainder: 1100101010101010
+Encoded Data: 1011001100101010101010
+
+Enter received encoded data:
+1010001100101010101010
+
+Received Remainder: Non-zero remainder
+Error in the data
+Error position(s): 4
+*/
